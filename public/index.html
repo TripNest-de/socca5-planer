@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Socca5 Planer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#090f0b;font-family:system-ui,-apple-system,sans-serif;color:#e2e8f0;-webkit-font-smoothing:antialiased}
+#root{max-width:480px;margin:0 auto;min-height:100vh}
+</style>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-type="module">
+const {useState, useEffect} = React;
+
+const PLAYERS = [
+  "Keks","Oli","Socke","Mario09","Huber","Christian","Bastiaan","Vjeko",
+  "Heiko","Carlo","Flo G.","Tue","Frederik","Jan","Dirk","Dennis",
+  "Mario Sablio","Wolf","Sven","Lars","Daniel","Gary","Kai","Conny"
+];
+
+const STATS = {
+  "Keks":{g:84,w:25,d:31,l:28,gf:81,ga:86,m:7},
+  "Oli":{g:75,w:25,d:25,l:25,gf:74,ga:77,m:6},
+  "Socke":{g:71,w:27,d:22,l:22,gf:75,ga:64,m:3},
+  "Mario09":{g:70,w:24,d:20,l:26,gf:65,ga:70,m:1},
+  "Huber":{g:67,w:19,d:22,l:26,gf:60,ga:77,m:5},
+  "Christian":{g:65,w:24,d:25,l:16,gf:72,ga:57,m:2},
+  "Bastiaan":{g:63,w:27,d:19,l:17,gf:72,ga:52,m:4},
+  "Vjeko":{g:62,w:20,d:21,l:21,gf:62,ga:62,m:1},
+  "Heiko":{g:60,w:28,d:21,l:11,gf:78,ga:43,m:7},
+  "Carlo":{g:59,w:17,d:22,l:20,gf:56,ga:59,m:8},
+  "Flo G.":{g:56,w:15,d:20,l:21,gf:47,ga:61,m:5},
+  "Tue":{g:49,w:22,d:11,l:16,gf:53,ga:38,m:1},
+  "Frederik":{g:46,w:8,d:18,l:20,gf:36,ga:60,m:3},
+  "Jan":{g:41,w:18,d:10,l:13,gf:45,ga:33,m:3},
+  "Dirk":{g:40,w:15,d:14,l:11,gf:46,ga:36,m:2},
+  "Dennis":{g:35,w:8,d:9,l:18,gf:24,ga:46,m:2},
+  "Mario Sablio":{g:34,w:8,d:13,l:13,gf:27,ga:37,m:0},
+  "Wolf":{g:33,w:11,d:10,l:12,gf:35,ga:34,m:3},
+  "Sven":{g:20,w:6,d:6,l:8,gf:20,ga:25,m:5},
+  "Lars":{g:15,w:5,d:4,l:6,gf:13,ga:16,m:2},
+  "Daniel":{g:12,w:1,d:8,l:3,gf:10,ga:13,m:0},
+  "Gary":{g:10,w:3,d:3,l:4,gf:10,ga:11,m:1},
+  "Kai":{g:8,w:3,d:2,l:3,gf:8,ga:5,m:0},
+  "Conny":{g:8,w:3,d:3,l:2,gf:9,ga:7,m:1}
+};
+
+function nextTue(){const d=new Date(),day=d.getDay(),diff=(2-day+7)%7||7;d.setDate(d.getDate()+diff);return d.toISOString().split("T")[0]}
+function fmt(s){return new Date(s).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})}
+function ld(k,fb){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb}catch(e){return fb}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+function App(){
+  const[tab,setTab]=useState("poll");
+  const[user,setUser]=useState("");
+  const[pick,setPick]=useState(true);
+  const[pl,setPl]=useState(()=>ld("s5-pl",PLAYERS));
+  const[polls,setPolls]=useState(()=>ld("s5-po",{}));
+  const[motm,setMotm]=useState(()=>ld("s5-mv",{}));
+  const[mdays,setMdays]=useState(()=>ld("s5-md",[]));
+  const[stats,setStats]=useState(()=>ld("s5-st",STATS));
+  const[nn,setNn]=useState("");
+
+  function uPo(v){setPolls(v);sv("s5-po",v)}
+  function uMo(v){setMotm(v);sv("s5-mv",v)}
+  function uMd(v){setMdays(v);sv("s5-md",v)}
+  function uSt(v){setStats(v);sv("s5-st",v)}
+  function uPl(v){setPl(v);sv("s5-pl",v)}
+
+  if(pick){
+    return (
+      <div style={S.wrap}>
+        <div style={S.hero}>
+          <h1 style={S.heroTitle}>SOCCA<span style={{color:"#4ade80",fontSize:48}}>5</span></h1>
+          <p style={{color:"#4ade80",fontSize:15,margin:"6px 0 0",fontWeight:600}}>Dienstags-Kick Planer</p>
+          <p style={{color:"#4a7c5c",fontSize:12,marginTop:8}}>96 Spieltage · {pl.length} Spieler · seit 2024</p>
+        </div>
+        <div style={S.card2}>
+          <h2 style={{fontSize:18,fontWeight:700,margin:"0 0 14px",color:"#4ade80"}}>Wer bist du?</h2>
+          <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+            {pl.map(p => (
+              <button key={p} onClick={()=>{setUser(p);setPick(false)}}
+                style={{padding:"9px 16px",borderRadius:20,border:"1px solid #1a2e1f",background:"#111",color:"#e2e8f0",fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit",transition:"all .15s"}}
+                onMouseEnter={e=>{e.target.style.background="#0d3320";e.target.style.color="#4ade80"}}
+                onMouseLeave={e=>{e.target.style.background="#111";e.target.style.color="#e2e8f0"}}>
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const nt=nextTue();
+
+  return (
+    <div style={S.wrap}>
+      <div style={S.header}>
+        <div style={{display:"flex",alignItems:"center",gap:8}}>
+          <span style={{fontSize:20}}>⚽</span>
+          <span style={{fontSize:18,fontWeight:900,color:"#fff",letterSpacing:"0.04em"}}>SOCCA<span style={{color:"#4ade80"}}>5</span></span>
+        </div>
+        <button style={S.userBtn} onClick={()=>setPick(true)}>
+          <span style={S.avatar}>{user[0]}</span>
+          <span style={{color:"#fff",fontSize:13,fontWeight:600}}>{user}</span>
+        </button>
+      </div>
+      <div style={S.tabBar}>
+        {[{id:"poll",l:"Umfrage",i:"📋"},{id:"stats",l:"Statistiken",i:"📊"},{id:"motm",l:"MOTM",i:"⭐"},{id:"admin",l:"Admin",i:"⚙️"}].map(t => (
+          <button key={t.id} onClick={()=>setTab(t.id)}
+            style={{...S.tabBtn,...(tab===t.id?S.tabOn:{})}}>
+            <span style={{fontSize:16}}>{t.i}</span>
+            <span style={{fontSize:10,fontWeight:700}}>{t.l}</span>
+          </button>
+        ))}
+      </div>
+      <div style={{padding:"14px 14px 40px"}}>
+        {tab==="poll" && <PollTab pl={pl} nt={nt} polls={polls} uPo={uPo} user={user}/>}
+        {tab==="stats" && <StatsTab stats={stats} pl={pl}/>}
+        {tab==="motm" && <MotmTab pl={pl} polls={polls} motm={motm} uMo={uMo} mdays={mdays} uMd={uMd} user={user}/>}
+        {tab==="admin" && <AdminTab pl={pl} uPl={uPl} stats={stats} uSt={uSt} nn={nn} setNn={setNn}/>}
+      </div>
+    </div>
+  );
+}
+
+function PollTab({pl,nt,polls,uPo,user}){
+  const cp=polls[nt]||{};
+  const r={ja:[],nein:[],vielleicht:[]};
+  Object.entries(cp).forEach(([n,v])=>{if(r[v])r[v].push(n)});
+  const my=cp[user];
+  function vote(s){uPo({...polls,[nt]:{...cp,[user]:s}})}
+
+  return (
+    <div>
+      <div style={S.secHead}><h2 style={S.secTitle}>Nächster Spieltag</h2><span style={S.badge}>{fmt(nt)}</span></div>
+      <div style={S.card}>
+        <p style={{fontSize:15,margin:"0 0 14px",color:"#ccc"}}>Bist du am <strong style={{color:"#fff"}}>Dienstag</strong> dabei?</p>
+        <div style={{display:"flex",gap:8}}>
+          {[["ja","Dabei! ✅","#16a34a"],["vielleicht","Vielleicht 🤔","#ca8a04"],["nein","Absage ❌","#dc2626"]].map(([k,l,c])=>(
+            <button key={k} onClick={()=>vote(k)}
+              style={{flex:1,padding:"11px 6px",borderRadius:10,cursor:"pointer",fontSize:12,fontWeight:700,fontFamily:"inherit",border:`2px solid ${c}`,background:my===k?c:"transparent",color:my===k?"#fff":c,transition:"all .15s"}}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:12}}>
+        {[["ja","Dabei","#16a34a","✅"],["vielleicht","Vielleicht","#ca8a04","🤔"],["nein","Absage","#dc2626","❌"]].map(([k,t,c,ic])=>(
+          <div key={k} style={{...S.card,borderTop:`3px solid ${c}`,padding:10,marginBottom:0}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6,fontSize:12,fontWeight:700,color:"#ccc"}}>
+              <span>{ic} {t}</span>
+              <span style={{width:20,height:20,borderRadius:"50%",display:"inline-flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:11,fontWeight:800,background:c}}>{r[k].length}</span>
+            </div>
+            <div style={{display:"flex",flexDirection:"column",gap:2}}>
+              {r[k].length===0?<span style={{color:"#555"}}>—</span>:r[k].map(n=><span key={n} style={{fontSize:12,color:"#aaa"}}>{n}</span>)}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{background:"#111",borderRadius:10,padding:"10px 16px",display:"flex",justifyContent:"center",gap:10,fontSize:13,color:"#888",border:"1px solid #1a2e1f"}}>
+        <span>✅ <b>{r.ja.length}</b></span><span style={{color:"#333"}}>·</span>
+        <span>🤔 <b>{r.vielleicht.length}</b></span><span style={{color:"#333"}}>·</span>
+        <span>📨 <b>{pl.length-Object.keys(cp).length}</b> offen</span>
+      </div>
+    </div>
+  );
+}
+
+function MotmTab({pl,polls,motm,uMo,mdays,uMd,user}){
+  const[sel,setSel]=useState("");
+  const[adding,setAdding]=useState(false);
+  const[sa,setSa]=useState("");
+  const[sb,setSb]=useState("");
+
+  function addMatch(){
+    const d=nextTue();
+    if(!mdays.find(m=>m.date===d)){uMd([...mdays,{date:d,score:`${sa||0}:${sb||0}`}]);setSel(d)}
+    setAdding(false);setSa("");setSb("");
+  }
+
+  const cv=motm[sel]||{};
+  const myV=cv[user];
+  const att=sel&&polls[sel]?Object.entries(polls[sel]).filter(([,v])=>v==="ja").map(([n])=>n):pl;
+  function voteFor(p){if(p!==user)uMo({...motm,[sel]:{...cv,[user]:p}})}
+  const counts={};Object.values(cv).forEach(p=>{counts[p]=(counts[p]||0)+1});
+  const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const past=[...mdays].sort((a,b)=>b.date.localeCompare(a.date));
+
+  return (
+    <div>
+      <div style={S.secHead}>
+        <h2 style={S.secTitle}>Man of the Match</h2>
+        <button style={S.greenBtn} onClick={()=>setAdding(true)}>+ Spieltag</button>
+      </div>
+
+      {adding && (
+        <div style={S.card}>
+          <p style={{margin:"0 0 8px",fontWeight:700,color:"#fff",fontSize:14}}>Neuer Spieltag ({fmt(nextTue())})</p>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            <input placeholder="T1" value={sa} onChange={e=>setSa(e.target.value)} style={S.numInput}/>
+            <span style={{fontWeight:800,color:"#fff"}}>:</span>
+            <input placeholder="T2" value={sb} onChange={e=>setSb(e.target.value)} style={S.numInput}/>
+            <button style={S.greenBtn} onClick={addMatch}>Anlegen</button>
+          </div>
+        </div>
+      )}
+
+      {past.length>0 && (
+        <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:14}}>
+          {past.map(m=>(
+            <button key={m.date} onClick={()=>setSel(m.date)}
+              style={{...S.chip,...(sel===m.date?S.chipOn:{})}}>{fmt(m.date)} <b>{m.score}</b></button>
+          ))}
+        </div>
+      )}
+
+      {sel && (
+        <div>
+          <div style={S.card}>
+            <p style={{margin:"0 0 12px",fontSize:14,color:"#aaa"}}>Wer war <b style={{color:"#4ade80"}}>MOTM</b> am {fmt(sel)}?</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6}}>
+              {att.map(p=>{
+                const isMe=p===user,voted=myV===p;
+                return (
+                  <button key={p} onClick={()=>voteFor(p)}
+                    style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3,padding:"12px 6px",borderRadius:10,border:`1px solid ${voted?"#16a34a":"#1a2e1f"}`,background:voted?"#0d3320":"#0a0f0c",cursor:isMe?"not-allowed":"pointer",fontFamily:"inherit",position:"relative",opacity:isMe?0.35:1,transition:"all .15s"}}>
+                    <span style={S.motmAv}>{p[0]}</span>
+                    <span style={{fontSize:11,fontWeight:600,color:voted?"#4ade80":"#ccc"}}>{p}</span>
+                    {voted && <span style={{position:"absolute",top:2,right:2,fontSize:12}}>⭐</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {sorted.length>0 && (
+            <div style={S.card}>
+              <h3 style={S.cardTitle}>Ergebnisse</h3>
+              {sorted.map(([name,cnt],i)=>{
+                const maxC=sorted[0][1];
+                return (
+                  <div key={name} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 0",borderBottom:"1px solid #1a2e1f"}}>
+                    <span style={{width:26,height:26,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:700,background:i===0?"#f59e0b":"#333",color:i===0?"#000":"#888"}}>{i===0?"🏆":i+1}</span>
+                    <span style={{fontWeight:600,fontSize:14,color:"#e2e8f0",flex:1}}>{name}</span>
+                    <div style={{width:60,height:6,background:"#1a2e1f",borderRadius:3,overflow:"hidden"}}>
+                      <div style={{height:"100%",background:"linear-gradient(90deg,#16a34a,#4ade80)",borderRadius:3,width:`${cnt/maxC*100}%`,transition:"width .4s"}}/>
+                    </div>
+                    <span style={{fontSize:12,color:"#888",minWidth:55,textAlign:"right"}}>{cnt} {cnt===1?"Stimme":"Stimmen"}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StatsTab({stats,pl}){
+  const[sortBy,setSortBy]=useState("g");
+  const sortOpts=[{k:"g",l:"Spiele"},{k:"w",l:"Siege"},{k:"wr",l:"Siegquote"},{k:"gf",l:"Tore"},{k:"m",l:"MOTM"}];
+
+  const rows=pl.map(name=>{
+    const s=stats[name]||{g:0,w:0,d:0,l:0,gf:0,ga:0,m:0};
+    return{name,g:s.g,w:s.w,d:s.d,l:s.l,gf:s.gf,m:s.m,wr:s.g>0?Math.round(s.w/s.g*100):0};
+  }).filter(p=>p.g>0);
+
+  const sorted=[...rows].sort((a,b)=>b[sortBy]-a[sortBy]);
+
+  return (
+    <div>
+      <div style={S.secHead}><h2 style={S.secTitle}>Statistiken</h2><span style={S.badge}>96 Spieltage</span></div>
+      <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:14}}>
+        {sortOpts.map(o=>(
+          <button key={o.k} onClick={()=>setSortBy(o.k)}
+            style={{...S.chip,...(sortBy===o.k?S.chipOn:{})}}>{o.l}</button>
+        ))}
+      </div>
+
+      {sorted.length>=3 && (
+        <div style={{display:"flex",justifyContent:"center",alignItems:"flex-end",gap:8,marginBottom:16,padding:"0 20px"}}>
+          {[1,0,2].map(idx=>{
+            const p=sorted[idx],medals=["🥇","🥈","🥉"],heights=[100,130,80];
+            let val=p[sortBy];if(sortBy==="wr")val=val+"%";
+            return (
+              <div key={idx} style={{display:"flex",flexDirection:"column",alignItems:"center",flex:1,order:idx}}>
+                <span style={{fontSize:24}}>{medals[idx]}</span>
+                <span style={{fontSize:13,fontWeight:800,color:"#fff",marginTop:4}}>{p.name}</span>
+                <span style={{fontSize:11,color:"#4ade80",fontWeight:700}}>{val}</span>
+                <div style={{width:"100%",height:heights[idx],borderRadius:"8px 8px 0 0",marginTop:6,background:idx===0?"linear-gradient(180deg,#16a34a,#0d3320)":"linear-gradient(180deg,#1a4a2e,#0d3320)"}}/>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div style={S.card}>
+        <div style={{display:"flex",padding:"8px 4px",fontSize:11,fontWeight:700,color:"#4ade80",borderBottom:"1px solid #1a2e1f",gap:4}}>
+          <span style={{width:30,textAlign:"center"}}>#</span>
+          <span style={{flex:2}}>Spieler</span>
+          <span style={{flex:1,textAlign:"center"}}>Sp</span>
+          <span style={{flex:1,textAlign:"center"}}>S-U-N</span>
+          <span style={{flex:1,textAlign:"center"}}>%</span>
+          <span style={{flex:1,textAlign:"center"}}>⭐</span>
+        </div>
+        {sorted.map((p,i)=>(
+          <div key={p.name} style={{display:"flex",padding:"8px 4px",alignItems:"center",borderBottom:"1px solid rgba(26,46,31,0.5)",gap:4,background:i%2===0?"rgba(255,255,255,0.02)":"transparent"}}>
+            <span style={{width:30,textAlign:"center",fontWeight:700,color:i<3?"#f59e0b":"#555",fontSize:13}}>{i===0?"🥇":i===1?"🥈":i===2?"🥉":i+1}</span>
+            <span style={{flex:2,fontWeight:600,color:"#e2e8f0",fontSize:13}}>{p.name}</span>
+            <span style={{flex:1,textAlign:"center",fontSize:13,color:"#aaa"}}>{p.g}</span>
+            <span style={{flex:1,textAlign:"center",fontSize:12,color:"#aaa"}}>{p.w}-{p.d}-{p.l}</span>
+            <span style={{flex:1,textAlign:"center",fontSize:13,fontWeight:700,color:p.wr>=40?"#4ade80":p.wr>=30?"#fbbf24":"#f87171"}}>{p.wr}%</span>
+            <span style={{flex:1,textAlign:"center",fontSize:13,color:p.m>0?"#f59e0b":"#555"}}>{p.m||"—"}</span>
+          </div>
+        ))}
+      </div>
+
+      <div style={{...S.card,marginTop:12}}>
+        <h3 style={S.cardTitle}>Fun Facts</h3>
+        {[{i:"🏆",t:"Meiste Spiele",v:"Keks (84)"},{i:"💪",t:"Beste Siegquote (min. 10 Sp.)",v:"Heiko (47%)"},{i:"⭐",t:"MOTM-König",v:"Carlo (8x)"},{i:"⚽",t:"Meiste Team-Tore",v:"Keks (81)"}].map(f=>(
+          <div key={f.t} style={{display:"flex",alignItems:"center",gap:10,padding:"6px 0"}}>
+            <span style={{fontSize:18}}>{f.i}</span>
+            <div><div style={{fontSize:11,color:"#888",fontWeight:600}}>{f.t}</div><div style={{fontSize:13,color:"#e2e8f0",fontWeight:700}}>{f.v}</div></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AdminTab({pl,uPl,stats,uSt,nn,setNn}){
+  const[editing,setEditing]=useState(null);
+  const[es,setEs]=useState({});
+
+  function addP(){const n=nn.trim();if(n&&!pl.includes(n)){uPl([...pl,n]);setNn("")}}
+  function startEdit(p){const s=stats[p]||{g:0,w:0,d:0,l:0,gf:0,ga:0,m:0};setEditing(p);setEs({g:s.g,w:s.w,d:s.d,l:s.l,gf:s.gf,m:s.m})}
+  function saveEdit(){uSt({...stats,[editing]:{...stats[editing],...es}});setEditing(null)}
+  function ef(k,v){setEs({...es,[k]:parseInt(v)||0})}
+
+  return (
+    <div>
+      <div style={S.secHead}><h2 style={S.secTitle}>Verwaltung</h2></div>
+      <div style={S.card}>
+        <h3 style={S.cardTitle}>Spieler hinzufügen</h3>
+        <div style={{display:"flex",gap:8}}>
+          <input value={nn} onChange={e=>setNn(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")addP()}} placeholder="Name..." style={S.textInput}/>
+          <button style={S.greenBtn} onClick={addP}>+</button>
+        </div>
+      </div>
+      <div style={S.card}>
+        <h3 style={S.cardTitle}>Spieler ({pl.length})</h3>
+        <div style={{display:"flex",flexDirection:"column",gap:2}}>
+          {pl.map(p=>{
+            if(editing===p) return (
+              <div key={p} style={{padding:10,borderRadius:8,background:"#0a0f0c"}}>
+                <div style={{fontWeight:700,color:"#4ade80",marginBottom:8,fontSize:14}}>{p}</div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:6}}>
+                  {[["g","Spiele"],["w","Siege"],["d","Remis"],["l","Niederl."],["gf","Tore"],["m","MOTM"]].map(([k,l])=>(
+                    <label key={k} style={{fontSize:11,color:"#888",fontWeight:600}}>{l}
+                      <input type="number" value={es[k]||0} onChange={e=>ef(k,e.target.value)} style={S.numInput}/>
+                    </label>
+                  ))}
+                </div>
+                <div style={{display:"flex",gap:6,marginTop:8}}>
+                  <button style={S.greenBtn} onClick={saveEdit}>Speichern</button>
+                  <button style={{background:"#333",color:"#aaa",border:"none",padding:"8px 16px",borderRadius:8,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}} onClick={()=>setEditing(null)}>Abbrechen</button>
+                </div>
+              </div>
+            );
+            return (
+              <div key={p} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 10px",borderRadius:8,background:"#0a0f0c",gap:8}}>
+                <span style={{fontSize:13,fontWeight:600,color:"#e2e8f0"}}>{p}</span>
+                <span style={{fontSize:11,color:"#555"}}>{stats[p]?.g||0} Sp</span>
+                <div style={{display:"flex",gap:4}}>
+                  <button style={{background:"none",border:"none",cursor:"pointer",fontSize:14,padding:3}} onClick={()=>startEdit(p)}>✏️</button>
+                  <button style={{background:"none",border:"none",cursor:"pointer",fontSize:14,padding:3}} onClick={()=>uPl(pl.filter(x=>x!==p))}>🗑️</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const S={
+  wrap:{maxWidth:480,margin:"0 auto",fontFamily:"system-ui,-apple-system,sans-serif",color:"#e2e8f0",minHeight:"100vh",background:"#090f0b"},
+  hero:{background:"linear-gradient(160deg,#0d3320 0%,#052e16 40%,#090f0b 100%)",padding:"52px 24px 36px",textAlign:"center"},
+  heroTitle:{fontSize:42,fontWeight:900,color:"#fff",margin:0,letterSpacing:"0.04em"},
+  header:{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 16px",background:"#0d1a12",position:"sticky",top:0,zIndex:10,borderBottom:"1px solid #1a2e1f"},
+  userBtn:{display:"flex",alignItems:"center",gap:8,background:"#111",border:"1px solid #1a2e1f",borderRadius:20,padding:"5px 12px 5px 5px",cursor:"pointer",fontFamily:"inherit"},
+  avatar:{width:26,height:26,borderRadius:"50%",background:"#16a34a",display:"inline-flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:12,color:"#fff"},
+  tabBar:{display:"flex",background:"#0d1a12",borderBottom:"1px solid #1a2e1f",position:"sticky",top:47,zIndex:9},
+  tabBtn:{flex:1,padding:"10px 4px",border:"none",background:"transparent",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:2,fontFamily:"inherit",color:"#555",transition:"all .15s"},
+  tabOn:{color:"#4ade80",borderBottom:"2px solid #4ade80"},
+  secHead:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14},
+  secTitle:{fontSize:20,fontWeight:900,margin:0,color:"#fff"},
+  badge:{background:"#0d3320",padding:"5px 12px",borderRadius:16,fontSize:12,fontWeight:700,color:"#4ade80",border:"1px solid #1a4a2e"},
+  card:{background:"#111",borderRadius:14,padding:16,marginBottom:12,border:"1px solid #1a2e1f"},
+  card2:{margin:"20px 16px",background:"#111",borderRadius:16,padding:20,border:"1px solid #1a2e1f"},
+  cardTitle:{fontSize:15,fontWeight:800,margin:"0 0 12px",color:"#4ade80"},
+  greenBtn:{background:"#16a34a",color:"#fff",border:"none",padding:"8px 16px",borderRadius:8,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"},
+  chip:{padding:"6px 12px",borderRadius:16,border:"1px solid #1a2e1f",background:"#111",fontSize:12,cursor:"pointer",fontFamily:"inherit",color:"#aaa",fontWeight:500,transition:"all .15s"},
+  chipOn:{background:"#0d3320",color:"#4ade80",borderColor:"#16a34a"},
+  motmAv:{width:32,height:32,borderRadius:"50%",background:"#16a34a",color:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:700},
+  textInput:{flex:1,padding:"9px 12px",borderRadius:8,border:"1px solid #1a2e1f",background:"#0a0f0c",color:"#e2e8f0",fontSize:14,fontFamily:"inherit",outline:"none"},
+  numInput:{width:52,padding:"7px 8px",borderRadius:6,border:"1px solid #1a2e1f",background:"#0a0f0c",color:"#e2e8f0",fontSize:14,textAlign:"center",fontFamily:"inherit",outline:"none",display:"block",marginTop:2},
+};
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
